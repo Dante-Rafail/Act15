@@ -1,0 +1,129 @@
+﻿@page "/canciones"
+@rendermode InteractiveServer
+
+<h3>Administrador de Canciones</h3>
+
+<div class="mb-3">
+    <input @bind="nuevoTitulo" @bind:event="oninput" placeholder="Nombre de la canción..." />
+    <button @onclick="Agregar" disabled="@string.IsNullOrWhiteSpace(nuevoTitulo)">Agregar</button>
+</div>
+
+<div class="mb-3">
+    <input @bind="filtro" placeholder="Filtrar (ej. summer)" />
+    <button @onclick="ActualizarVista">Aplicar Filtro</button>
+    <button @onclick="LimpiarFiltro">Limpiar</button>
+</div>
+
+<div class="mb-3">
+    <button @onclick="() => Ordenar(true)">Orden Ascendente ↑</button>
+    <button @onclick="() => Ordenar(false)">Orden Descendente ↓</button>
+</div>
+
+<hr />
+
+<ul>
+    @if (!listaMostrada.Any())
+    {
+        <li><em>No se encontraron canciones.</em></li>
+    }
+    else
+    {
+        @foreach (var item in listaMostrada)
+        {
+            <li style="margin-bottom: 10px;">
+                @if (editando == item)
+                {
+                    <input @bind="tituloEditado" />
+                    <button @onclick="GuardarEdicion">✅ Guardar</button>
+                    <button @onclick="CancelarEdicion">❌ Cancelar</button>
+                }
+                else
+                {
+                    <span style="display: inline-block; min-width: 200px;">@item</span>
+                    <button @onclick="() => IniciarEdicion(item)">✏️ Editar</button>
+                    <button @onclick="() => Eliminar(item)">🗑️ Eliminar</button>
+                }
+            </li>
+        }
+    }
+</ul>
+
+@code {
+    private List<string> canciones = new List<string> {};
+    private List<string> listaMostrada = new List<string>();
+
+    private string nuevoTitulo = "";
+    private string filtro = "";
+    private string? editando = null;
+    private string tituloEditado = "";
+
+    protected override void OnInitialized()
+    {
+        ActualizarVista();
+    }
+
+    void Agregar()
+    {
+        if (!string.IsNullOrWhiteSpace(nuevoTitulo))
+        {
+            canciones.Add(nuevoTitulo);
+            nuevoTitulo = "";
+            ActualizarVista();
+        }
+    }
+
+    void Eliminar(string item)
+    {
+        canciones.Remove(item);
+        ActualizarVista();
+    }
+
+    void IniciarEdicion(string item)
+    {
+        editando = item;
+        tituloEditado = item;
+    }
+
+    void CancelarEdicion() => editando = null;
+
+    void GuardarEdicion()
+    {
+        int index = canciones.IndexOf(editando!);
+        if (index >= 0 && !string.IsNullOrWhiteSpace(tituloEditado))
+        {
+            canciones[index] = tituloEditado;
+        }
+        editando = null;
+        ActualizarVista();
+    }
+
+    void Ordenar(bool ascendente)
+    {
+        if (ascendente)
+            canciones = canciones.OrderBy(x => x).ToList();
+        else
+            canciones = canciones.OrderByDescending(x => x).ToList();
+        
+        ActualizarVista();
+    }
+
+    void LimpiarFiltro()
+    {
+        filtro = "";
+        ActualizarVista();
+    }
+
+    void ActualizarVista()
+    {
+        if (string.IsNullOrWhiteSpace(filtro))
+        {
+            listaMostrada = canciones.ToList();
+        }
+        else
+        {
+            listaMostrada = canciones
+                .Where(x => x.Contains(filtro, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+    }
+}
